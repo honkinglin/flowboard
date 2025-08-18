@@ -15,7 +15,7 @@ interface AuthStore extends AuthState {
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       // Initial state
       user: null,
       token: null,
@@ -49,7 +49,9 @@ export const useAuthStore = create<AuthStore>()(
       register: async (data: RegisterFormData) => {
         set({ isLoading: true });
         try {
-          const response = await api.post<{ user: User; token: string }>('/auth/register', data);
+          // Remove confirmPassword before sending to API
+          const { confirmPassword, ...registerData } = data;
+          const response = await api.post<{ user: User; token: string }>('/auth/register', registerData);
           const { user, token } = response;
           
           // Set token in API client

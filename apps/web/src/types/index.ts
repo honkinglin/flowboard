@@ -3,29 +3,29 @@ export * from '@flowboard/types';
 
 // Frontend specific types
 export interface AppState {
-  user: User | null;
+  user: import('@flowboard/types').User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
 }
 
 export interface AuthState {
-  user: User | null;
+  user: import('@flowboard/types').User | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
 
 export interface BoardState {
-  boards: Board[];
-  currentBoard: Board | null;
+  boards: import('@flowboard/types').Board[];
+  currentBoard: import('@flowboard/types').Board | null;
   isLoading: boolean;
   error: string | null;
 }
 
 export interface CardState {
-  cards: Card[];
-  currentCard: Card | null;
+  cards: import('@flowboard/types').Card[];
+  currentCard: import('@flowboard/types').Card | null;
   isLoading: boolean;
   error: string | null;
 }

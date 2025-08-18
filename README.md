@@ -1,6 +1,6 @@
 # 🚀 Flowboard
 
-A modern, real-time collaborative kanban board application built with React, NestJS, and TypeScript.
+A modern, real-time collaborative kanban board application built with React, NestJS, and TypeScript, optimized for desktop use.
 
 ## ✨ Features
 
@@ -8,7 +8,7 @@ A modern, real-time collaborative kanban board application built with React, Nes
 - 🎨 **Modern UI** - Built with shadcn/ui and Tailwind CSS
 - 🔄 **Drag & Drop** - Smooth card and list reordering
 - 🔐 **Authentication** - JWT-based auth with role-based permissions
-- 📱 **Responsive Design** - Works on desktop and mobile
+- 🖥️ **Desktop-First Design** - Optimized for desktop experience
 - 🔌 **Plugin System** - Extensible architecture for custom features
 - 🐳 **Docker Ready** - Easy deployment with Docker Compose
 - 📊 **Real-time Notifications** - WebSocket-powered live updates
@@ -19,7 +19,7 @@ A modern, real-time collaborative kanban board application built with React, Nes
 - **React 18** + **Vite** - Fast development and building
 - **TypeScript** - Type safety across the stack
 - **shadcn/ui** + **Radix UI** - Modern, accessible components
-- **Tailwind CSS** - Utility-first styling
+- **Tailwind CSS** - Utility-first styling for desktop
 - **Zustand** - Lightweight state management
 - **React Query** - Server state management
 - **Socket.IO Client** - Real-time communication
@@ -83,7 +83,7 @@ A modern, real-time collaborative kanban board application built with React, Nes
    ```
 
 The application will be available at:
-- Frontend: http://localhost:5173
+- Frontend: http://localhost:5173 (or 5174 if 5173 is in use)
 - Backend API: http://localhost:3000
 - API Documentation: http://localhost:3000/api
 
@@ -102,7 +102,7 @@ docker-compose -f docker-compose.prod.yml up -d
 ```
 flowboard/
 ├── apps/
-│   ├── web/                 # React frontend
+│   ├── web/                 # React frontend (desktop-optimized)
 │   └── backend/             # NestJS backend
 ├── packages/
 │   ├── ui/                  # Shared UI components
@@ -117,7 +117,7 @@ flowboard/
 
 ### Phase 1: MVP (2-3 weeks)
 - [x] Project setup and basic structure
-- [ ] User authentication system
+- [x] User authentication system
 - [ ] Basic kanban board CRUD
 - [ ] Drag and drop functionality
 - [ ] Real-time collaboration
@@ -137,7 +137,7 @@ flowboard/
 - [ ] Advanced analytics
 - [ ] API documentation
 - [ ] Performance optimization
-- [ ] Mobile app (React Native)
+- [ ] Desktop application (Electron)
 
 ## 🤝 Contributing
 

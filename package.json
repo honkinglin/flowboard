@@ -22,7 +22,10 @@
     "docker:down": "docker-compose down",
     "db:migrate": "pnpm --filter @flowboard/backend db:migrate",
     "db:seed": "pnpm --filter @flowboard/backend db:seed",
-    "db:studio": "pnpm --filter @flowboard/backend db:studio"
+    "db:studio": "pnpm --filter @flowboard/backend db:studio",
+    "db:reset": "pnpm --filter @flowboard/backend db:reset",
+    "setup:auth": "./scripts/setup-auth.sh",
+    "test:auth": "./scripts/test-auth.sh"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

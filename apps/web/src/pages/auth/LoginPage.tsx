@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Input, Label, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
 import { useAuthStore } from '@/stores/auth';
+import { useNotificationStore } from '../../stores/notifications';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -16,6 +17,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
+  const { success, error: showError } = useNotificationStore();
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -30,9 +32,12 @@ export const LoginPage: React.FC = () => {
     try {
       setError(null);
       await login(data);
-      navigate('/dashboard');
+      success('Login Successful', 'Welcome back!');
+      navigate('/boards');
     } catch (err: any) {
-      setError(err.message || 'Login failed. Please try again.');
+      const errorMessage = err.message || 'Login failed. Please try again.';
+      setError(errorMessage);
+      showError('Login Failed', errorMessage, 6000);
     }
   };
 

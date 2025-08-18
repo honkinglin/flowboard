@@ -1,7 +1,11 @@
-import React from 'react';
-import { Button, Input, Label, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
+import React, { useState } from 'react';
+import { Button, Input, Label, Card, CardHeader, CardTitle, CardDescription, CardContent, DatePicker } from '@flowboard/ui';
+import { NotificationDemo } from '../components/NotificationDemo';
 
 export const ComponentsPage: React.FC = () => {
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedTime, setSelectedTime] = useState('10:30:00');
+
   return (
     <div className="min-h-screen bg-background p-8">
       <div className="max-w-6xl mx-auto">
@@ -127,6 +131,66 @@ export const ComponentsPage: React.FC = () => {
             </form>
           </CardContent>
         </Card>
+
+        {/* Notification Demo */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Notification System Demo</CardTitle>
+            <CardDescription>Test various types of notifications in the global notification system</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <NotificationDemo />
+          </CardContent>
+        </Card>
+
+        {/* Date and Time Picker Demo */}
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <h2 className="text-xl font-semibold mb-4">Date and Time Picker</h2>
+          <div className="flex gap-4">
+            <div className="flex flex-col gap-3 flex-1">
+              <Label htmlFor="date-picker" className="px-1">
+                Date
+              </Label>
+              <DatePicker
+                date={selectedDate}
+                onDateChange={setSelectedDate}
+                placeholder="Select date"
+              />
+            </div>
+            <div className="flex flex-col gap-3 flex-1">
+              <Label htmlFor="time-picker" className="px-1">
+                Time
+              </Label>
+              <Input
+                type="time"
+                id="time-picker"
+                step="1"
+                value={selectedTime}
+                onChange={(e) => setSelectedTime(e.target.value)}
+                className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+              />
+            </div>
+          </div>
+          
+          <div className="mt-4 p-3 bg-neutral-50 rounded-md">
+            <p className="text-sm text-neutral-600">
+              Selected Date: {selectedDate ? selectedDate.toLocaleDateString() : 'None'}
+            </p>
+            <p className="text-sm text-neutral-600">
+              Selected Time: {selectedTime}
+            </p>
+            {selectedDate && (
+              <p className="text-sm text-neutral-600">
+                Combined DateTime: {(() => {
+                  const [hours, minutes, seconds] = selectedTime.split(':').map(Number);
+                  const combined = new Date(selectedDate);
+                  combined.setHours(hours, minutes, seconds);
+                  return combined.toLocaleString();
+                })()}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

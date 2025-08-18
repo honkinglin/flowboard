@@ -7,10 +7,16 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ComponentsPage } from './pages/ComponentsPage';
 import { HomePage } from './components/HomePage';
+import { BoardsPage } from './pages/BoardsPage';
+import { BoardPage } from './pages/BoardPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { PublicRoute } from './components/auth/PublicRoute';
-import { initializeAuth } from './middleware/auth';
+import { NotificationContainer } from './components/ui/Notification';
+import { initializeAuth, initializeAuthSync } from './middleware/auth';
 import './App.css';
+
+// Initialize auth synchronously before component renders
+initializeAuthSync();
 
 function App() {
   const { user, isAuthenticated, logout } = useAuthStore();
@@ -78,8 +84,27 @@ function App() {
               </ProtectedRoute>
             } 
           />
+          <Route 
+            path="/boards" 
+            element={
+              <ProtectedRoute>
+                <BoardsPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/boards/:id" 
+            element={
+              <ProtectedRoute>
+                <BoardPage />
+              </ProtectedRoute>
+            } 
+          />
         </Routes>
       </main>
+      
+      {/* Global Notifications */}
+      <NotificationContainer />
     </div>
   );
 }

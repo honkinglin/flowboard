@@ -47,7 +47,14 @@ class ApiClient {
       throw error;
     }
 
-    return response.json();
+    // Check if response has content
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      return response.json();
+    }
+    
+    // Return undefined for empty responses (like DELETE operations)
+    return undefined as T;
   }
 
   /**

@@ -1,16 +1,11 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
 import { useAuthStore } from '@/stores/auth';
 
 export const DashboardPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+
 
   return (
     <div className="min-h-[calc(100vh-100px)] bg-background">

@@ -18,3 +18,11 @@ export const initializeAuth = async () => {
     }
   }
 };
+
+// Initialize auth immediately when the module loads
+export const initializeAuthSync = () => {
+  const { token } = useAuthStore.getState();
+  if (token) {
+    api.setToken(token);
+  }
+};

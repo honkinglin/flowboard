@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Input, Label, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
 import { useAuthStore } from '@/stores/auth';
+import { useNotificationStore } from '../../stores/notifications';
 
 const registerSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -25,6 +26,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { register: registerUser, isLoading } = useAuthStore();
+  const { success, error: showError } = useNotificationStore();
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -44,9 +46,12 @@ export const RegisterPage: React.FC = () => {
         password: data.password,
         confirmPassword: data.confirmPassword,
       });
-      navigate('/dashboard');
+      success('Registration Successful', 'Welcome to Flowboard!');
+      navigate('/boards');
     } catch (err: any) {
-      setError(err.message || 'Registration failed. Please try again.');
+      const errorMessage = err.message || 'Registration failed. Please try again.';
+      setError(errorMessage);
+      showError('Registration Failed', errorMessage, 6000);
     }
   };
 

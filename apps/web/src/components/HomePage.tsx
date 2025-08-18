@@ -1,8 +1,16 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@flowboard/ui';
+import { useAuthStore } from '../stores/auth';
 
 export const HomePage: React.FC = () => {
+  const { isAuthenticated } = useAuthStore();
+
+  // Redirect authenticated users to boards
+  if (isAuthenticated) {
+    return <Navigate to="/boards" replace />;
+  }
+
   return (
     <div>
       {/* Hero Section */}

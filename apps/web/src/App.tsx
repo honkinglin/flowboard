@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@flowboard/ui';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -24,7 +24,7 @@ function App() {
       <header className="border-b bg-card sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-8 py-4">
           <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-3">
+            <Link to="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
               <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
                 <span className="text-primary-foreground font-bold text-lg">F</span>
               </div>
@@ -32,7 +32,7 @@ function App() {
                 <h1 className="text-xl font-bold text-foreground">Flowboard</h1>
                 <p className="text-sm text-muted-foreground">Modern kanban board application</p>
               </div>
-            </div>
+            </Link>
             {isAuthenticated && user && (
               <div className="flex items-center space-x-4">
                 <span className="text-sm text-muted-foreground">

@@ -6,8 +6,8 @@ services:
     container_name: flowboard-postgres
     environment:
       POSTGRES_DB: flowboard
-      POSTGRES_USER: flowboard
-      POSTGRES_PASSWORD: flowboard123
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
     ports:
       - "5432:5432"
     volumes:
@@ -25,50 +25,26 @@ services:
     networks:
       - flowboard-network
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.dev
-    container_name: flowboard-backend
+  # Optional: MinIO for file storage
+  minio:
+    image: minio/minio:latest
+    container_name: flowboard-minio
     environment:
-      DATABASE_URL: postgresql://flowboard:flowboard123@postgres:5432/flowboard
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: your-super-secret-jwt-key-change-in-production
-      PORT: 3001
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "3001:3001"
+      - "9000:9000"
+      - "9001:9001"
     volumes:
-      - ./backend:/app
-      - /app/node_modules
-    depends_on:
-      - postgres
-      - redis
+      - minio_data:/data
+    command: server /data --console-address ":9001"
     networks:
       - flowboard-network
-    command: npm run start:dev
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.dev
-    container_name: flowboard-frontend
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      NEXT_PUBLIC_SOCKET_URL: http://localhost:3001
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    depends_on:
-      - backend
-    networks:
-      - flowboard-network
-    command: npm run dev
 
 volumes:
   postgres_data:
   redis_data:
+  minio_data:
 
 networks:
   flowboard-network:

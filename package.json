@@ -1,0 +1,47 @@
+{
+  "name": "flowboard",
+  "version": "1.0.0",
+  "description": "A modern kanban board application with real-time collaboration",
+  "private": true,
+  "packageManager": "pnpm@8.15.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "pnpm run --parallel dev",
+    "dev:frontend": "pnpm --filter @flowboard/web dev",
+    "dev:backend": "pnpm --filter @flowboard/backend dev",
+    "build": "pnpm run --recursive build",
+    "build:frontend": "pnpm --filter @flowboard/web build",
+    "build:backend": "pnpm --filter @flowboard/backend build",
+    "test": "pnpm run --recursive test",
+    "lint": "pnpm run --recursive lint",
+    "clean": "pnpm run --recursive clean",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "db:migrate": "pnpm --filter @flowboard/backend db:migrate",
+    "db:seed": "pnpm --filter @flowboard/backend db:seed",
+    "db:studio": "pnpm --filter @flowboard/backend db:studio"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "turbo": "^1.10.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "keywords": [
+    "kanban",
+    "project-management",
+    "real-time",
+    "collaboration",
+    "react",
+    "nestjs",
+    "typescript"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

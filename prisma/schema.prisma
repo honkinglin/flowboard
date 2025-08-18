@@ -1,0 +1,221 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  boards    BoardMember[]
+  cards     Card[]
+  comments  Comment[]
+  activities Activity[]
+
+  @@map("users")
+}
+
+model Board {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  color       String   @default("#3B82F6")
+  isPublic   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  members    BoardMember[]
+  lists      List[]
+  activities Activity[]
+
+  @@map("boards")
+}
+
+model BoardMember {
+  id     String @id @default(cuid())
+  role   Role   @default(MEMBER)
+  userId String
+  boardId String
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, boardId])
+  @@map("board_members")
+}
+
+model List {
+  id       String @id @default(cuid())
+  title    String
+  position Int
+  boardId  String
+
+  // Relations
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  @@map("lists")
+}
+
+model Card {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  position    Int
+  dueDate     DateTime?
+  isCompleted Boolean   @default(false)
+  listId      String
+  assigneeId  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  list       List       @relation(fields: [listId], references: [id], onDelete: Cascade)
+  assignee   User?      @relation(fields: [assigneeId], references: [id])
+  labels     CardLabel[]
+  checklists Checklist[]
+  comments   Comment[]
+  attachments Attachment[]
+  activities Activity[]
+
+  @@map("cards")
+}
+
+model Label {
+  id     String @id @default(cuid())
+  name   String
+  color  String
+  boardId String
+
+  // Relations
+  board Board      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards CardLabel[]
+
+  @@map("labels")
+}
+
+model CardLabel {
+  id      String @id @default(cuid())
+  cardId  String
+  labelId String
+
+  // Relations
+  card  Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, labelId])
+  @@map("card_labels")
+}
+
+model Checklist {
+  id     String @id @default(cuid())
+  title  String
+  cardId String
+
+  // Relations
+  card     Card           @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  items    ChecklistItem[]
+
+  @@map("checklists")
+}
+
+model ChecklistItem {
+  id          String @id @default(cuid())
+  text        String
+  isCompleted Boolean @default(false)
+  position    Int
+  checklistId String
+
+  // Relations
+  checklist Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@map("checklist_items")
+}
+
+model Comment {
+  id      String @id @default(cuid())
+  content String
+  cardId  String
+  userId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  card User @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Attachment {
+  id       String @id @default(cuid())
+  filename String
+  path     String
+  size     Int
+  mimeType String
+  cardId   String
+  createdAt DateTime @default(now())
+
+  // Relations
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  type      ActivityType
+  data      Json?
+  userId    String
+  boardId   String?
+  cardId    String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  board Board? @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  card  Card? @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@map("activities")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum ActivityType {
+  BOARD_CREATED
+  BOARD_UPDATED
+  BOARD_DELETED
+  LIST_CREATED
+  LIST_UPDATED
+  LIST_DELETED
+  CARD_CREATED
+  CARD_UPDATED
+  CARD_DELETED
+  CARD_MOVED
+  CARD_ASSIGNED
+  COMMENT_ADDED
+  COMMENT_UPDATED
+  COMMENT_DELETED
+  MEMBER_ADDED
+  MEMBER_REMOVED
+  MEMBER_ROLE_CHANGED
+}

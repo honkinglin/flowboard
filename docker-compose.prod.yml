@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: flowboard-postgres-prod
+    environment:
+      POSTGRES_DB: flowboard
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - flowboard-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: flowboard-redis-prod
+    volumes:
+      - redis_data:/data
+    networks:
+      - flowboard-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: flowboard-backend-prod
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:${DATABASE_PASSWORD}@postgres:5432/flowboard
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - PORT=3000
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - flowboard-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: flowboard-frontend-prod
+    depends_on:
+      - backend
+    networks:
+      - flowboard-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: flowboard-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - flowboard-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  flowboard-network:
+    driver: bridge

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@flowboard/ui';
@@ -20,9 +20,13 @@ initializeAuthSync();
 
 function App() {
   const { user, isAuthenticated, logout } = useAuthStore();
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    initializeAuth();
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      initializeAuth();
+    }
   }, []);
 
   return (

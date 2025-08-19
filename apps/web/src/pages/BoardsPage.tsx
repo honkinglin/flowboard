@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Plus, Users } from 'lucide-react';
 import { useBoardsStore } from '../stores/boards';
 import { Button } from '@flowboard/ui';
@@ -8,9 +8,13 @@ import { BoardCard } from '../components/boards/BoardCard';
 export const BoardsPage: React.FC = () => {
   const { boards, loading, error, fetchBoards, clearError } = useBoardsStore();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const fetchedRef = useRef(false);
 
   useEffect(() => {
-    fetchBoards();
+    if (!fetchedRef.current) {
+      fetchedRef.current = true;
+      fetchBoards();
+    }
   }, [fetchBoards]);
 
   useEffect(() => {

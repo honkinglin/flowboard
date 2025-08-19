@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Users, Settings, MoreVertical } from 'lucide-react';
 import { useBoardsStore } from '../stores/boards';
@@ -12,13 +12,22 @@ export const BoardPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentBoard, loading, error, fetchBoard, clearCurrentBoard, clearError } = useBoardsStore();
   const [showCreateListModal, setShowCreateListModal] = useState(false);
+  const fetchRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (id) {
-      fetchBoard(id);
+      // Always fetch if ID changes or if we don't have current board data
+      if (id !== fetchRef.current || !currentBoard) {
+        fetchRef.current = id;
+        // Clear current board before fetching new one
+        clearCurrentBoard();
+        fetchBoard(id);
+      }
     }
     return () => {
       clearCurrentBoard();
+      // Reset fetchRef when component unmounts
+      fetchRef.current = null;
     };
   }, [id, fetchBoard, clearCurrentBoard]);
 

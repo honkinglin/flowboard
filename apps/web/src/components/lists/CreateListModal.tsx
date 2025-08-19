@@ -3,7 +3,6 @@ import { X } from 'lucide-react';
 import { useBoardsStore } from '../../stores/boards';
 import { useNotificationStore } from '../../stores/notifications';
 import { Button, Input, Label } from '@flowboard/ui';
-import { listsApi } from '../../api/lists';
 
 interface CreateListModalProps {
   isOpen: boolean;
@@ -16,7 +15,7 @@ export const CreateListModal: React.FC<CreateListModalProps> = ({
   onClose, 
   boardId 
 }) => {
-  const { currentBoard, fetchBoard } = useBoardsStore();
+  const { currentBoard, createList } = useBoardsStore();
   const { success, error: showError } = useNotificationStore();
   const [title, setTitle] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,14 +44,11 @@ export const CreateListModal: React.FC<CreateListModalProps> = ({
         boardId,
       });
       
-      await listsApi.createList({
+      await createList({
         title: title.trim(),
         position,
         boardId,
       });
-      
-      // Refresh the board to get the updated lists
-      await fetchBoard(boardId);
       
       success('List Created', `List "${title.trim()}" has been created`);
       

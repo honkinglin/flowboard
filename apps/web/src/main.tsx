@@ -11,8 +11,17 @@ const router = createBrowserRouter([
   },
 ])
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
+const root = ReactDOM.createRoot(document.getElementById('root')!)
+
+// Only enable StrictMode in development
+if (import.meta.env.DEV) {
+  root.render(
+    <React.StrictMode>
+      <RouterProvider router={router} />
+    </React.StrictMode>,
+  )
+} else {
+  root.render(
     <RouterProvider router={router} />
-  </React.StrictMode>,
-)
+  )
+}

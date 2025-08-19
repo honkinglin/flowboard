@@ -11,16 +11,18 @@ interface AuthStore extends AuthState {
   setUser: (user: User | null) => void;
   setToken: (token: string | null) => void;
   clearError: () => void;
+  validateToken: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       // Initial state
       user: null,
       token: null,
       isAuthenticated: false,
       isLoading: false,
+      isInitializing: false, // Add flag to prevent concurrent initialization
 
       // Actions
       login: async (data: LoginFormData) => {
@@ -80,6 +82,7 @@ export const useAuthStore = create<AuthStore>()(
           token: null,
           isAuthenticated: false,
           isLoading: false,
+          isInitializing: false,
         });
       },
 
@@ -98,6 +101,45 @@ export const useAuthStore = create<AuthStore>()(
           token,
           isAuthenticated: !!token,
         });
+      },
+
+      validateToken: async () => {
+        const state = get();
+        
+        // Prevent concurrent initialization
+        if (state.isInitializing) {
+          return;
+        }
+        
+        // If we already have a user and token, don't validate again
+        if (state.user && state.token) {
+          return;
+        }
+        
+        // If we have a token, try to validate it
+        if (state.token) {
+          set({ isInitializing: true });
+          try {
+            api.setToken(state.token);
+            const user = await api.get<User>('/auth/me');
+            set({
+              user,
+              isAuthenticated: true,
+              isInitializing: false,
+            });
+          } catch (error: any) {
+            // Token is invalid, clear it
+            api.setToken(null);
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isInitializing: false,
+            });
+          }
+        } else {
+          set({ isInitializing: false });
+        }
       },
 
       clearError: () => {

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import { Board, CreateBoardDto, UpdateBoardDto, Role, UpdateListDto, UpdateCardDto } from '@flowboard/types';
+import { Board, CreateBoardDto, UpdateBoardDto, Role, UpdateListDto, UpdateCardDto, CreateListDto } from '@flowboard/types';
 import { boardsApi } from '../api/boards';
 import { listsApi } from '../api/lists';
 import { cardsApi } from '../api/cards';
@@ -11,6 +11,10 @@ interface BoardsState {
   currentBoard: Board | null;
   loading: boolean;
   error: string | null;
+  // Add cache for board data
+  boardCache: Map<string, { board: Board; timestamp: number }>;
+  boardsListCache: { boards: Board[]; timestamp: number } | null;
+  cacheTimeout: number; // 5 minutes
 
   // Actions
   fetchBoards: () => Promise<void>;
@@ -21,12 +25,15 @@ interface BoardsState {
   addMember: (boardId: string, userEmail: string, role: Role) => Promise<void>;
   removeMember: (boardId: string, memberId: string) => Promise<void>;
   updateMemberRole: (boardId: string, memberId: string, role: Role) => Promise<void>;
+  createList: (data: CreateListDto) => Promise<void>;
   updateList: (listId: string, data: UpdateListDto) => Promise<void>;
   deleteList: (listId: string) => Promise<void>;
   updateCard: (cardId: string, data: UpdateCardDto) => Promise<void>;
   deleteCard: (cardId: string) => Promise<void>;
   clearCurrentBoard: () => void;
   clearError: () => void;
+  clearBoardCache: (boardId?: string) => void;
+  clearBoardsListCache: () => void;
 }
 
 export const useBoardsStore = create<BoardsState>()(
@@ -36,12 +43,29 @@ export const useBoardsStore = create<BoardsState>()(
       currentBoard: null,
       loading: false,
       error: null,
+      boardCache: new Map(),
+      boardsListCache: null,
+      cacheTimeout: 5 * 60 * 1000, // 5 minutes
 
       fetchBoards: async () => {
+        const state = get();
+        const now = Date.now();
+        const cached = state.boardsListCache;
+        
+        // Check if we have a valid cached version
+        if (cached && (now - cached.timestamp) < state.cacheTimeout) {
+          set({ boards: cached.boards, loading: false });
+          return;
+        }
+
         try {
           set({ loading: true, error: null });
           const boards = await boardsApi.getBoards();
-          set({ boards, loading: false });
+          set({ 
+            boards, 
+            loading: false,
+            boardsListCache: { boards, timestamp: now }
+          });
         } catch (error) {
           set({ 
             boards: [], // Ensure boards is always an array
@@ -52,10 +76,29 @@ export const useBoardsStore = create<BoardsState>()(
       },
 
       fetchBoard: async (id: string) => {
+        const state = get();
+        const now = Date.now();
+        const cached = state.boardCache.get(id);
+        
+        // Check if we have a valid cached version
+        if (cached && (now - cached.timestamp) < state.cacheTimeout) {
+          set({ currentBoard: cached.board, loading: false });
+          return;
+        }
+
         try {
           set({ loading: true, error: null });
           const board = await boardsApi.getBoard(id);
-          set({ currentBoard: board, loading: false });
+          
+          // Update cache
+          const newCache = new Map(state.boardCache);
+          newCache.set(id, { board, timestamp: now });
+          
+          set({ 
+            currentBoard: board, 
+            loading: false,
+            boardCache: newCache
+          });
         } catch (error) {
           set({ 
             error: error instanceof Error ? error.message : 'Failed to fetch board',
@@ -72,6 +115,8 @@ export const useBoardsStore = create<BoardsState>()(
             boards: [...state.boards, newBoard],
             loading: false 
           }));
+          // Clear boards list cache
+          get().clearBoardsListCache();
           useNotificationStore.getState().success('Board Created', `Board "${newBoard.title}" has been created`);
           return newBoard;
         } catch (error) {
@@ -96,6 +141,8 @@ export const useBoardsStore = create<BoardsState>()(
             currentBoard: state.currentBoard?.id === id ? updatedBoard : state.currentBoard,
             loading: false
           }));
+          // Clear cache for this board
+          get().clearBoardCache(id);
           useNotificationStore.getState().success('Board Updated', 'Board information has been updated');
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Failed to update board';
@@ -117,6 +164,9 @@ export const useBoardsStore = create<BoardsState>()(
             currentBoard: state.currentBoard?.id === id ? null : state.currentBoard,
             loading: false
           }));
+          // Clear cache for this board and boards list
+          get().clearBoardCache(id);
+          get().clearBoardsListCache();
           useNotificationStore.getState().success('Board Deleted', 'Board has been deleted');
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Failed to delete board';
@@ -133,7 +183,8 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await boardsApi.addMember(boardId, userEmail, role);
-          // Refresh the current board to get updated member list
+          // Clear cache and refresh the current board to get updated member list
+          get().clearBoardCache(boardId);
           if (get().currentBoard?.id === boardId) {
             await get().fetchBoard(boardId);
           }
@@ -149,7 +200,8 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await boardsApi.removeMember(boardId, memberId);
-          // Refresh the current board to get updated member list
+          // Clear cache and refresh the current board to get updated member list
+          get().clearBoardCache(boardId);
           if (get().currentBoard?.id === boardId) {
             await get().fetchBoard(boardId);
           }
@@ -165,7 +217,8 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await boardsApi.updateMemberRole(boardId, memberId, role);
-          // Refresh the current board to get updated member list
+          // Clear cache and refresh the current board to get updated member list
+          get().clearBoardCache(boardId);
           if (get().currentBoard?.id === boardId) {
             await get().fetchBoard(boardId);
           }
@@ -177,13 +230,33 @@ export const useBoardsStore = create<BoardsState>()(
         }
       },
 
+      createList: async (data: CreateListDto) => {
+        try {
+          set({ error: null });
+          await listsApi.createList(data);
+          // Clear cache and refresh the current board to get updated lists
+          const currentBoard = get().currentBoard;
+          if (currentBoard && currentBoard.id === data.boardId) {
+            get().clearBoardCache(currentBoard.id);
+            await get().fetchBoard(currentBoard.id);
+          }
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Failed to create list';
+          set({ 
+            error: errorMessage
+          });
+          throw error;
+        }
+      },
+
       updateList: async (listId: string, data: UpdateListDto) => {
         try {
           set({ error: null });
           await listsApi.updateList(listId, data);
-          // Refresh the current board to get updated lists
+          // Clear cache and refresh the current board to get updated lists
           const currentBoard = get().currentBoard;
           if (currentBoard) {
+            get().clearBoardCache(currentBoard.id);
             await get().fetchBoard(currentBoard.id);
           }
           useNotificationStore.getState().success('List Updated', 'List has been updated');
@@ -201,9 +274,10 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await listsApi.deleteList(listId);
-          // Refresh the current board to get updated lists
+          // Clear cache and refresh the current board to get updated lists
           const currentBoard = get().currentBoard;
           if (currentBoard) {
+            get().clearBoardCache(currentBoard.id);
             await get().fetchBoard(currentBoard.id);
           }
           useNotificationStore.getState().success('List Deleted', 'List has been deleted');
@@ -221,9 +295,10 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await cardsApi.updateCard(cardId, data);
-          // Refresh the current board to get updated cards
+          // Clear cache and refresh the current board to get updated cards
           const currentBoard = get().currentBoard;
           if (currentBoard) {
+            get().clearBoardCache(currentBoard.id);
             await get().fetchBoard(currentBoard.id);
           }
           useNotificationStore.getState().success('Card Updated', 'Card has been updated');
@@ -241,9 +316,10 @@ export const useBoardsStore = create<BoardsState>()(
         try {
           set({ error: null });
           await cardsApi.deleteCard(cardId);
-          // Refresh the current board to get updated cards
+          // Clear cache and refresh the current board to get updated cards
           const currentBoard = get().currentBoard;
           if (currentBoard) {
+            get().clearBoardCache(currentBoard.id);
             await get().fetchBoard(currentBoard.id);
           }
           useNotificationStore.getState().success('Card Deleted', 'Card has been deleted');
@@ -259,6 +335,19 @@ export const useBoardsStore = create<BoardsState>()(
 
       clearCurrentBoard: () => set({ currentBoard: null }),
       clearError: () => set({ error: null }),
+      clearBoardCache: (boardId?: string) => {
+        const state = get();
+        const newCache = new Map(state.boardCache);
+        
+        if (boardId) {
+          newCache.delete(boardId);
+        } else {
+          newCache.clear();
+        }
+        
+        set({ boardCache: newCache });
+      },
+      clearBoardsListCache: () => set({ boardsListCache: null }),
     }),
     {
       name: 'boards-store',
